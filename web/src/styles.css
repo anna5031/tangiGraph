@@ -106,6 +106,27 @@ button:disabled {
   gap: 0.8rem;
 }
 
+.host-field {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 420px;
+  margin-bottom: 0.9rem;
+  color: #5f6a55;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.host-field input {
+  width: 100%;
+  border: 1px solid rgba(19, 33, 25, 0.2);
+  border-radius: 12px;
+  padding: 0.75rem 0.85rem;
+  color: #132119;
+  background: rgba(255, 255, 255, 0.72);
+  font: inherit;
+  font-weight: 500;
+}
+
 .status-dot {
   width: 0.8rem;
   height: 0.8rem;

@@ -4,13 +4,14 @@ import { FaderValues } from "./components/FaderValues";
 import { FunctionSummary } from "./components/FunctionSummary";
 import { fitClosestFunction } from "./math/fitting";
 import { rawArrayToDisplayValues } from "./math/normalization";
-import { SerialClient } from "./serial/serialClient";
+import { WebSocketClient } from "./network/webSocketClient";
 import type { FitResult } from "./types";
 
 const EMPTY_VALUES = Array.from({ length: 8 }, () => 0);
 
 export default function App() {
-  const serialClientRef = useRef<SerialClient>(new SerialClient());
+  const webSocketClientRef = useRef<WebSocketClient>(new WebSocketClient());
+  const [espHost, setEspHost] = useState("tangigraph.local");
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [readRawValues, setReadRawValues] = useState<number[]>(EMPTY_VALUES);
@@ -26,12 +27,12 @@ export default function App() {
     setErrorText(null);
 
     try {
-      await serialClientRef.current.connect();
+      await webSocketClientRef.current.connect(espHost);
       setConnected(true);
       setModeText("connected");
     } catch (error) {
       setErrorText(
-        error instanceof Error ? error.message : "Failed to connect serial port.",
+        error instanceof Error ? error.message : "Failed to connect to ESP32.",
       );
     } finally {
       setBusy(false);
@@ -43,7 +44,7 @@ export default function App() {
     setErrorText(null);
 
     try {
-      const nextRawValues = await serialClientRef.current.readCurrentValues();
+      const nextRawValues = await webSocketClientRef.current.readCurrentValues();
       const nextDisplayValues = rawArrayToDisplayValues(nextRawValues);
       const nextFitResult = fitClosestFunction(nextDisplayValues);
 
@@ -51,7 +52,7 @@ export default function App() {
       setReadDisplayValues(nextDisplayValues);
       setFitResult(nextFitResult);
 
-      await serialClientRef.current.sendMove(nextFitResult.rawTargets);
+      await webSocketClientRef.current.sendMove(nextFitResult.rawTargets);
       setTargetRawValues(nextFitResult.rawTargets);
       setTargetDisplayValues(nextFitResult.clampedValues);
       setModeText("m1 locked");
@@ -69,7 +70,7 @@ export default function App() {
     setErrorText(null);
 
     try {
-      await serialClientRef.current.sendMovableMode();
+      await webSocketClientRef.current.sendMovableMode();
       setModeText("m2 movable");
     } catch (error) {
       setErrorText(
@@ -94,6 +95,8 @@ export default function App() {
       <ControlPanel
         connected={connected}
         busy={busy}
+        espHost={espHost}
+        onEspHostChange={setEspHost}
         onConnect={handleConnect}
         onClosestFunction={handleClosestFunction}
         onMovableMode={handleMovableMode}
